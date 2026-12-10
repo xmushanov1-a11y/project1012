@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Azkar</title>
+<meta name="claude:search" content="A calm dark glass-style app for morning and evening azkar (Islamic remembrances) in English, Russian and Chechen. One-hand layout with a small card strip, an auto-fitting reading panel with Arabic, meaning and transliteration, and an interactive tap counter with ripples, particles and haptics. Gradient sky changes between morning and evening.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&family=Roboto+Mono:wght@300;400&family=Amiri:wght@400;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4f1ee;--dim:rgba(244,241,238,.62);--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--acc:#ffc4a3;--ease:cubic-bezier(.2,.8,.2,1);
+--sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Menlo,monospace;--ar:"Amiri","Traditional Arabic","Scheherazade New",serif;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b1218;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body[data-mode=e]{--acc:#9fc4ff}
+.mono{font-family:var(--mono);font-weight:300}
+.bg{position:fixed;inset:0;transition:opacity 1.4s ease}
+.bg-m{background:radial-gradient(120% 55% at 50% 108%,#e2a98d 0%,rgba(226,169,141,0) 60%),linear-gradient(180deg,#0f1b27 0%,#2a4558 55%,#58606b 100%)}
+.bg-e{background:radial-gradient(90% 50% at 50% 30%,rgba(40,110,130,.45),rgba(40,110,130,0) 70%),linear-gradient(180deg,#04060a 0%,#0d1826 55%,#162b3a 100%);opacity:0}
+body[data-mode=e] .bg-e{opacity:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.glow{position:fixed;left:0;top:0;width:480px;height:480px;margin:-240px 0 0 -240px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 18%,transparent),transparent)}
+main{position:relative;height:100dvh;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))}
+header{flex:none;display:flex;align-items:baseline;justify-content:space-between;padding:2px 6px}
+h1{margin:0;font-weight:300;font-size:clamp(24px,5vw,34px);letter-spacing:-.02em;line-height:1.15}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-right:.24em}
+.w>span{display:inline-block;animation:up 1s var(--ease) backwards;animation-delay:calc(var(--k)*90ms + 100ms)}
+.clock{font-size:13px;color:var(--dim)}
+.reader{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:32px;background:rgba(8,13,19,.5);border:1px solid var(--line);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);animation:rise 1.1s .5s var(--ease) backwards}
+.rh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rh h2{margin:0;font-weight:400;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .src{font-size:11px;color:var(--dim);margin-top:2px}
+.rh>div:first-child{min-width:0}
+.fit{min-height:0;overflow:hidden;display:flex;animation:fade .5s ease}
+.fit>div{width:100%}
+.ar{flex:1.25;align-items:center;font-family:var(--ar);direction:rtl;text-align:center;line-height:1.95}
+.txt{flex:1;align-items:flex-start;line-height:1.55;color:rgba(244,241,238,.88);border-top:1px solid var(--line);padding-top:10px}
+.txt.snd{font-family:var(--mono);font-weight:300;color:var(--dim)}
+.txt small{display:block;margin-top:6px;font:300 11px var(--mono);color:var(--dim)}
+.seg{position:relative;display:flex;padding:3px;border-radius:22px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.seg button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--dim);font:400 14px var(--sans);height:36px;padding:0 14px;border-radius:18px;cursor:pointer;transition:color .4s;white-space:nowrap}
+.seg button[aria-pressed=true]{color:#111}
+.seg.sm button{height:28px;padding:0 11px;font-size:12px}
+.seg.sm{border-radius:17px}
+.thumb{position:absolute;top:3px;left:3px;border-radius:18px;background:#f4f1ee;transition:transform .55s var(--ease),width .55s var(--ease);height:calc(100% - 6px)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.strip{flex:none;display:flex;gap:10px;overflow-x:auto;padding:8px 2px 6px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.card{flex:0 0 146px;height:66px;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:10px 13px;border-radius:22px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;justify-content:space-between;transition:transform .5s var(--ease),background .4s,border-color .4s,opacity .4s;animation:rise .9s var(--ease) backwards;animation-delay:calc(var(--i)*60ms + 300ms)}
+.strip.hov .card{opacity:.55}.strip.hov .card:hover{opacity:1}
+.card:hover{transform:translateY(-5px)}
+.card.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+.card .top{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.card .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:10px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.2);flex:none}
+.card.ok .chip{background:var(--acc);color:#111}
+.card .bar{height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.card .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s var(--ease)}
+.row{flex:none;display:flex;gap:10px}
+.count{position:relative;overflow:hidden;flex:1;height:74px;border-radius:37px;border:0;background:#000;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .25s var(--ease),color .5s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;animation:rise 1s .7s var(--ease) backwards}
+.count:active{transform:scale(.96)}
+.count .fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 35%,#000),color-mix(in srgb,var(--acc) 85%,#000));transition:transform .5s var(--ease)}
+.count>*:not(.fill):not(.rip){position:relative}
+.count b{font:300 30px/1 var(--sans);letter-spacing:-.02em;display:inline-block}
+.count b.tick{animation:tick .35s var(--ease)}
+.count b em{font-style:normal;font-size:16px;color:rgba(255,255,255,.55)}
+.count span{font:300 11px var(--mono);color:rgba(255,255,255,.6)}
+.count.done{color:#111}.count.done span,.count.done b em{color:rgba(0,0,0,.6)}
+.count.done .fill{background:var(--acc)}
+.rip{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(255,255,255,.4);animation:rip .8s ease-out forwards;pointer-events:none}
+.undo{flex:none;width:74px;height:74px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--ink);font-size:22px;cursor:pointer;animation:rise 1s .8s var(--ease) backwards;transition:transform .5s var(--ease)}
+.undo:active{transform:rotate(-120deg) scale(.92)}
+.dock{flex:none;display:flex;gap:10px;justify-content:space-between;animation:rise 1s .9s var(--ease) backwards}
+.dock .seg:first-child{flex:1}
+.gear{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:18px;cursor:pointer;position:relative;z-index:6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .6s var(--ease)}
+.gear:active{transform:rotate(90deg)}
+.undo{position:relative;z-index:6}
+.reader{touch-action:pan-y}
+.dots{display:none;justify-content:center;gap:6px;flex:none}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);transition:width .4s var(--ease),background .4s}
+.dots i.on{width:22px;background:var(--acc)}
+.tapzone{display:none;position:fixed;left:0;right:0;bottom:0;height:46%;z-index:5;touch-action:none}
+body.focus .tapzone{display:block}
+body.focus .strip{display:none}
+body.focus .dots{display:flex}
+body.focus h1{visibility:hidden}
+body.focus .count{pointer-events:none}
+.scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .4s}
+.sheet{position:fixed;left:50%;bottom:0;z-index:10;width:min(880px,100%);transform:translate(-50%,105%);visibility:hidden;transition:transform .6s var(--ease),visibility 0s .6s;padding:20px 18px max(20px,env(safe-area-inset-bottom,0px));border-radius:32px 32px 0 0;background:rgba(10,16,22,.88);border:1px solid var(--line);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);display:flex;flex-direction:column;gap:16px}
+.sheet.open{transform:translate(-50%,0);visibility:visible;transition:transform .6s var(--ease)}
+body.so .scrim{opacity:1;pointer-events:auto}
+.sheet .seg{width:100%}
+.sheet .lb{font:300 11px var(--mono);color:var(--dim);margin:0 0 7px 6px}
+@keyframes up{from{transform:translateY(110%)}}
+:root{--serif:"Instrument Serif",Georgia,serif}
+h1,.count b{font-family:var(--serif);font-weight:400}
+.count b{font-size:38px}
+.hr{display:flex;gap:8px;align-items:center}
+.stk{position:relative;z-index:6;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--glass);color:var(--ink);display:flex;align-items:center;gap:9px;cursor:pointer;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.stk b{font:400 21px/1 var(--serif)}
+.tk{display:flex;gap:2px;align-items:center}.tk i{width:2px;height:14px;border-radius:1px;background:var(--acc)}
+.tk i:nth-child(2){height:10px}.tk i:nth-child(3){height:6px}
+.sk1{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.sd{font:400 58px/1 var(--serif);letter-spacing:-.02em}.sd em{font-style:normal;font-size:22px;color:var(--dim);margin-left:4px}
+.ticks{flex:1;display:flex;gap:3px;height:46px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08)}
+.ticks i{flex:1;border-radius:2px;background:rgba(255,255,255,.18)}.ticks i.on{background:#fff}
+.hmc{padding:16px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.06),color-mix(in srgb,var(--acc) 16%,transparent));border:1px solid var(--line)}
+.hmw{display:flex;gap:8px}
+.hl{display:grid;grid-template-rows:repeat(7,1fr);font:300 10px var(--mono);color:var(--dim);align-items:center}
+.hg{flex:1;display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.hg i{aspect-ratio:1;border-radius:5px;background:rgba(255,255,255,.07)}
+.hg i.f{background:none;border:1px dashed rgba(255,255,255,.09)}
+.hg i.t{outline:1.5px solid #fff;outline-offset:1px}
+.hdr{margin-top:12px;text-align:center;font-size:12px;color:var(--dim)}
+.tdy{display:flex;gap:10px}
+.tdy div{flex:1;padding:12px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--line)}
+.tdy b{font:400 28px/1 var(--serif)}.tdy span{display:block;font:300 11px var(--mono);color:var(--dim);margin-bottom:6px}
+.note{margin:0;font-size:12px;color:var(--dim);line-height:1.5}
+@keyframes rise{from{opacity:0;transform:translateY(36px) scale(.96)}}
+@keyframes fade{from{opacity:0}}
+@keyframes tick{from{transform:translateY(45%) scale(.7);opacity:0}}
+@keyframes rip{to{transform:scale(26);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+#ssheet{top:0;left:0;right:0;bottom:0;height:auto;width:100%;max-height:none;overflow:hidden;padding:0;gap:0;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none;opacity:0;transition:opacity .5s,visibility 0s .7s;
+background:radial-gradient(80% 42% at 50% 58%,#b3262f 0%,transparent 70%),linear-gradient(180deg,#c48e92 0%,#873843 42%,#2b1215 100%)}
+body[data-mode=e] #ssheet{background:radial-gradient(80% 42% at 50% 58%,#2f66ad 0%,transparent 70%),linear-gradient(180deg,#6f87a8 0%,#25395a 42%,#070c15 100%)}
+#ssheet.open{transform:none;opacity:1;visibility:visible;transition:opacity .5s}
+.sv{transform:translateY(28px);transition:transform .7s var(--ease)}
+#ssheet.open .sv{transform:none}
+body.ss main,body.ss .tapzone{display:none}
+.sv{height:100%;overflow-y:auto;width:min(520px,100%);margin:0 auto;padding:max(18px,env(safe-area-inset-top,0px)) 22px 120px}
+.sh{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;font-size:15px;opacity:.9}
+.sh button{width:40px;height:40px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}
+.sub2{margin:22px auto 0;max-width:30ch;text-align:center;font-weight:500;font-size:14px;line-height:1.4}
+.st3{display:flex;justify-content:space-between;text-align:center;margin:36px 8px 34px}
+.st3 b{display:block;font:300 52px/1 var(--sans);letter-spacing:-.04em}
+.st3 span{display:block;margin-top:8px;font-size:13px;color:rgba(255,255,255,.72)}
+.hmc{--hm:#ff93a8;padding:18px 16px 14px;border-radius:30px;background:linear-gradient(180deg,rgba(0,0,0,.32),color-mix(in srgb,var(--hm) 22%,rgba(0,0,0,.3)));border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+body[data-mode=e] .hmc{--hm:#8fc0ff}
+.hg{gap:5px}.hg i{border-radius:6px;background:rgba(0,0,0,.32)}
+.hg i.f{background:none;border:1px dashed rgba(255,255,255,.1)}
+.hg i.full{box-shadow:0 0 12px color-mix(in srgb,var(--hm) 55%,transparent)}
+.hg i.t{outline:1.5px solid #fff;outline-offset:1px}
+.hl{gap:5px}
+.rows{margin-top:30px}
+.rows div{display:flex;gap:30px;padding:15px 4px;border-top:1px solid rgba(255,255,255,.22);font-size:15px}
+.rows span{flex:none;width:70px;font:300 14px var(--mono);color:rgba(255,215,215,.75)}
+.rows p{margin:0;line-height:1.5}
+.pillb{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);height:54px;padding:0 36px;border:0;border-radius:27px;background:#ece7de;color:#111;font:500 16px var(--sans);cursor:pointer;z-index:11;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent;margin:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.5)}
+.strip::-webkit-scrollbar{height:4px}
+.sv{padding-right:16px}
+.hg i.e{background:none}
+.rows div{animation:rowin .7s var(--ease) backwards;animation-delay:calc(var(--d)*80ms + 250ms)}
+@keyframes rowin{from{opacity:0;transform:translateY(14px)}}
+</style>
+</head>
+<body data-mode="m">
+<div class="bg bg-m"></div><div class="bg bg-e"></div>
+<canvas id="fx" aria-hidden="true"></canvas><div class="glow" id="glow"></div>
+<main>
+  <header><h1 id="h1"></h1><div class="hr"><button class="stk" id="stk" aria-label="Streak"><b id="sn">0</b><span class="tk"><i></i><i></i><i></i></span></button><button class="gear" id="gear" aria-label="Settings">⚙</button></div></header>
+  <div class="dots" id="dots"></div>
+  <section class="reader" aria-live="polite">
+    <div class="rh"><div><h2 id="rt"></h2><div class="src mono" id="rs"></div></div>
+      <div class="seg sm" id="tabs"><div class="thumb"></div><button data-v="0" id="t0"></button><button data-v="1" id="t1"></button></div></div>
+    <div class="fit ar" id="rar" lang="ar"><div></div></div>
+    <div class="fit txt" id="rtx"><div></div></div>
+  </section>
+  <div class="strip" id="strip"></div>
+  <div class="row">
+    <button class="undo" id="undo" aria-label="Undo">↺</button>
+    <button class="count" id="cnt"><i class="fill"></i><b id="cn"></b><span id="cl"></span></button>
+  </div>
+</main>
+<div class="tapzone" id="tz"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="ssheet" role="dialog" aria-label="Streak">
+  <div class="sv">
+    <div class="sh"><i></i><span id="sk0"></span><button id="sx" aria-label="Close">✕</button></div>
+    <p class="sub2" id="sdsc"></p>
+    <div class="st3" id="st3"></div>
+    <div class="hmc"><div class="hmw"><div class="hl" id="hl"></div><div class="hg" id="hg"></div></div><div class="hdr mono" id="hr2"></div></div>
+    <div class="rows" id="rows"></div>
+  </div>
+  <button class="pillb" id="sb"></button>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div><div class="lb" id="lbm"></div><div class="seg" id="msw"><div class="thumb"></div><button data-v="auto" id="ba"></button><button data-v="m" id="bm"></button><button data-v="e" id="be"></button></div></div>
+  <div><div class="lb" id="lbl"></div><div class="seg" id="lsw"><div class="thumb"></div><button data-v="en">EN</button><button data-v="ru">RU</button></div></div>
+  <div><div class="lb" id="lbs"></div><div class="seg" id="ssw"><div class="thumb"></div><button data-v="0.85" style="font-size:12px">A</button><button data-v="1" style="font-size:15px">A</button><button data-v="1.25" style="font-size:19px">A</button></div></div>
+  <div><div class="lb" id="lbf"></div><div class="seg" id="fsw"><div class="thumb"></div><button data-v="0" id="fo"></button><button data-v="1" id="fn"></button></div></div>
+</div>
+<script>
+const D={
+kursi:{n:1,src:"Quran 2:255",ar:"ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",tr:"Allahu la ilaha illa huwal-hayyul-qayyum, la ta’khudhuhu sinatun wa la nawm, lahu ma fis-samawati wa ma fil-ard, man dhal-ladhi yashfa’u ’indahu illa bi-idhnih, ya’lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bishay’in min ’ilmihi illa bima sha’, wasi’a kursiyyuhus-samawati wal-ard, wa la ya’uduhu hifzuhuma, wa huwal-’aliyyul-’azim."},
+ikhlas:{n:3,src:"Quran 112",ar:"قُلْ هُوَ ٱللَّهُ أَحَدٌ ﴿١﴾ ٱللَّهُ ٱلصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ﴿٤﴾",tr:"Qul huwallahu ahad. Allahus-samad. Lam yalid wa lam yulad. Wa lam yakun lahu kufuwan ahad."},
+m1:{n:1,src:"Sahih Muslim",ar:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",tr:"Asbahna wa asbahal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir."},
+m2:{n:1,src:"At-Tirmidhi",ar:"اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",tr:"Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur."},
+e1:{n:1,src:"Sahih Muslim",ar:"أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",tr:"Amsayna wa amsal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir."},
+e2:{n:1,src:"At-Tirmidhi",ar:"اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",tr:"Allahumma bika amsayna, wa bika asbahna, wa bika nahya, wa bika namutu, wa ilaykal-masir."},
+istighfar:{n:1,src:"Sahih al-Bukhari",ar:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",tr:"Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana ’abduk, wa ana ’ala ’ahdika wa wa’dika mastata’t, a’udhu bika min sharri ma sana’t, abu’u laka bini’matika ’alayya, wa abu’u bidhanbi faghfir li fa innahu la yaghfirudh-dhunuba illa ant."},
+bism:{n:3,src:"Abu Dawud, At-Tirmidhi",ar:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",tr:"Bismillahilladhi la yadurru ma’asmihi shay’un fil-ardi wa la fis-sama’i wa huwas-sami’ul-’alim."},
+e3:{n:3,src:"Sahih Muslim",ar:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",tr:"A’udhu bikalimatillahit-tammati min sharri ma khalaq."},
+tasbih:{n:100,src:"Sahih Muslim",ar:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",tr:"Subhanallahi wa bihamdih."}};
+const L={m:["kursi","ikhlas","m1","m2","istighfar","bism","tasbih"],e:["kursi","ikhlas","e1","e2","istighfar","bism","e3","tasbih"]};
+/* [title, meaning] */
+const T={
+en:{kursi:["Ayat al-Kursi","Allah! There is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness nor sleep overtakes Him. To Him belongs whatever is in the heavens and on the earth. Who can intercede with Him except by His permission? He knows what is before them and what is behind them, and they encompass nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and preserving them does not tire Him. He is the Most High, the Most Great."],
+ikhlas:["Surat al-Ikhlas","Say: He is Allah, the One. Allah, the Eternal Refuge. He neither begets nor is born, and there is none equal to Him. (Also recite Al-Falaq and An-Nas.)"],
+m1:["We reached the morning","We have reached the morning and all dominion belongs to Allah. Praise is for Allah. None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable."],
+m2:["By You we live","O Allah, by You we reach the morning and by You we reach the evening; by You we live and by You we die, and to You is the resurrection."],
+e1:["We reached the evening","We have reached the evening and all dominion belongs to Allah. Praise is for Allah. None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable."],
+e2:["By You we live","O Allah, by You we reach the evening and by You we reach the morning; by You we live and by You we die, and to You is the final return."],
+istighfar:["Sayyid al-Istighfar","O Allah, You are my Lord; there is no deity but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favor upon me and I acknowledge my sin, so forgive me, for none forgives sins but You."],
+bism:["Protection","In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing."],
+e3:["Perfect words","I seek refuge in the perfect words of Allah from the evil of what He created."],
+tasbih:["Tasbih","Glory and praise be to Allah."]},
+ru:{kursi:["Аят аль-Курси","Аллах — нет божества, кроме Него, Живого, Вечносущего. Его не одолевают ни дремота, ни сон. Ему принадлежит всё, что на небесах и на земле. Кто заступится перед Ним без Его дозволения? Он знает, что было до них и что будет после них, а они не постигают из Его знания ничего, кроме того, что Он пожелает. Его Курси объемлет небеса и землю, и не тяготит Его их охрана. Он — Возвышенный, Великий."],
+ikhlas:["Сура аль-Ихлас","Скажи: «Он — Аллах, Единый, Аллах Самодостаточный. Не родил и не был рожден, и нет никого, равного Ему». (Также читаются аль-Фаляк и ан-Нас.)"],
+m1:["Мы встретили утро","Мы встретили утро, и вся власть принадлежит Аллаху. Хвала Аллаху. Нет божества, кроме одного Аллаха, у Которого нет сотоварища. Ему принадлежит власть, Ему хвала, и Он над всякой вещью властен."],
+m2:["Тобой мы живём","О Аллах, с Тобой мы встретили утро и с Тобой встретили вечер, с Тобой живём и с Тобой умрём, и к Тебе воскрешение."],
+e1:["Мы встретили вечер","Мы встретили вечер, и вся власть принадлежит Аллаху. Хвала Аллаху. Нет божества, кроме одного Аллаха, у Которого нет сотоварища. Ему принадлежит власть, Ему хвала, и Он над всякой вещью властен."],
+e2:["Тобой мы живём","О Аллах, с Тобой мы встретили вечер и с Тобой встретили утро, с Тобой живём и с Тобой умрём, и к Тебе возвращение."],
+istighfar:["Саййид аль-истигфар","О Аллах, Ты — мой Господь, нет божества, кроме Тебя. Ты создал меня, а я — Твой раб, и я верен Твоему завету и обещанию, насколько могу. Прибегаю к Тебе от зла того, что я совершил. Признаю Твою милость ко мне и признаю свой грех — прости же меня, ибо никто, кроме Тебя, не прощает грехов."],
+bism:["Защита","Во имя Аллаха, с именем Которого ничто на земле и на небе не причинит вреда, и Он — Слышащий, Знающий."],
+e3:["Совершенные слова","Прибегаю к совершенным словам Аллаха от зла того, что Он создал."],
+tasbih:["Тасбих","Пречист Аллах и хвала Ему."]},
+};
+const U={en:{m:"Morning",e:"Evening",tm:"Morning azkar",te:"Evening azkar",read:"Mark as read",done:"Completed",c:"tap to count",mean:"Meaning",snd:"Sound",note:"",lbm:"Mode",lbl:"Language",lbs:"Text size",lbf:"Focus mode: tap anywhere to count",auto:"Auto",off:"Off",on:"On",stt:"Day streak",sdsc:"Finish a full morning or evening set to add a day.",td:"Today",cls:"Close",str:"Streak",best:"Best",tot:"Days"},
+ru:{m:"Утро",e:"Вечер",tm:"Утренние азкары",te:"Вечерние азкары",read:"Прочитано",done:"Готово",c:"нажмите для счёта",mean:"Смысл",snd:"Звучание",note:"",lbm:"Режим",lbl:"Язык",lbs:"Размер текста",lbf:"Режим фокуса: счёт тапом по экрану",auto:"Авто",off:"Выкл",on:"Вкл",stt:"Серия дней",sdsc:"Закончите полный утренний или вечерний набор, чтобы засчитать день.",td:"Сегодня",cls:"Закрыть",str:"Серия",best:"Рекорд",tot:"Дней"},
+};
+const $=id=>document.getElementById(id);
+let mode="m",lang="en",tab=0,act=0,counts={},ids=L.m,modeSel="auto",tsz=1,focus=true,acts={m:0,e:0},hist={};
+const SK="azkar.v2",today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function save(){try{localStorage.setItem(SK,JSON.stringify({lang,tab,modeSel,size:tsz,focus,acts,counts,hist,day:today()}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(!s)return;lang=s.lang==="ru"?"ru":"en";tab=s.tab||0;modeSel=s.modeSel||"auto";tsz=s.size||1;focus=s.focus!==false;acts=s.acts||acts;hist=s.hist||{};if(s.day===today())counts=s.counts||{}}catch(e){}}
+const autoMode=()=>{const h=new Date().getHours();return h>=4&&h<14?"m":"e"};
+const tt=id=>T[lang][id][0],mean=id=>(lang==="ce"?T.ru:T[lang])[id][1],u=k=>U[lang][k],ck=i=>mode+i;
+
+/* fit text to its box: no scrolling, no layout jump */
+function fit(box,max,min){const d=box.firstElementChild;let s=max;d.style.fontSize=s+"px";while(s>min&&d.offsetHeight>box.clientHeight){s--;d.style.fontSize=s+"px"}box.style.overflowY=d.offsetHeight>box.clientHeight?"auto":"hidden"}
+function fitAll(){fit($("rar"),Math.round(46*tsz*(focus?1.2:1)),16);fit($("rtx"),Math.round(17*tsz),11)}
+function seg(id,cb){const el=$(id);el.querySelectorAll("button").forEach(b=>b.onclick=()=>cb(b.dataset.v))}
+function mark(id,v){const el=$(id),th=el.querySelector(".thumb");el.querySelectorAll("button").forEach(b=>{const on=b.dataset.v==v;b.setAttribute("aria-pressed",on);if(on){th.style.width=b.offsetWidth+"px";th.style.transform=`translateX(${b.offsetLeft-3}px)`}})}
+function marks(){mark("tabs",tab);mark("msw",modeSel);mark("lsw",lang);mark("ssw",tsz);mark("fsw",focus?1:0)}
+
+function hero(){$("h1").innerHTML=u(mode==="m"?"tm":"te").split(" ").map((w,k)=>`<span class="w"><span style="--k:${k}">${w}</span></span>`).join("")}
+function labels(){$("bm").textContent=u("m");$("be").textContent=u("e");$("ba").textContent=u("auto");$("lbm").textContent=u("lbm");$("lbl").textContent=u("lbl");$("lbs").textContent=u("lbs");$("lbf").textContent=u("lbf");$("fo").textContent=u("off");$("fn").textContent=u("on");$("t0").textContent=u("mean");$("t1").textContent=u("snd");
+ document.querySelectorAll(".card .t").forEach((e,i)=>e.textContent=tt(ids[i]))}
+function build(){const s=$("strip");s.innerHTML="";s.scrollLeft=0;
+ ids.forEach((id,i)=>{const b=document.createElement("button");b.className="card";b.style.setProperty("--i",i);
+  b.innerHTML=`<div class="top"><span class="t"></span><span class="chip mono">×${D[id].n}</span></div><div class="bar"><i></i></div>`;
+  b.onmouseenter=()=>{if(matchMedia("(hover:hover)").matches){s.classList.add("hov");pick(i)}};b.onfocus=()=>pick(i);b.onclick=()=>pick(i);s.appendChild(b)});
+ s.onmouseleave=()=>s.classList.remove("hov");labels();ids.forEach((_,i)=>cardUi(i));$("dots").innerHTML=ids.map(()=>"<i></i>").join("");act=-1;pick(Math.min(acts[mode]||0,ids.length-1),true);const c=s.children[act];c&&c.scrollIntoView({inline:"center",block:"nearest"})}
+function pick(i,force){if(i===act&&!force)return;act=i;acts[mode]=i;save();[...$("strip").children].forEach((c,k)=>c.classList.toggle("on",k===i));[...$("dots").children].forEach((c,k)=>c.classList.toggle("on",k===i));reader();ui(true)}
+function reader(){const id=ids[act],d=D[id];$("rt").textContent=tt(id);$("rs").textContent=d.src;
+ const a=$("rar");a.firstElementChild.textContent=d.ar;
+ const x=$("rtx");x.classList.toggle("snd",tab===1);
+ x.firstElementChild.innerHTML="";const p=document.createElement("div");p.textContent=tab?(lang==="ru"?cyr(d.tr):d.tr):mean(id);x.firstElementChild.appendChild(p);
+ if(!tab&&u("note")){const n=document.createElement("small");n.textContent=u("note");x.firstElementChild.appendChild(n)}
+ [a,x].forEach(e=>{e.style.animation="none";e.offsetWidth;e.style.animation=""});fitAll()}
+function cardUi(i){const c=$("strip").children[i];if(!c)return;const n=D[ids[i]].n,v=counts[ck(i)]||0;
+ c.querySelector(".bar i").style.width=v/n*100+"%";c.classList.toggle("ok",v>=n);c.querySelector(".chip").textContent=v>=n?"✓":"×"+n}
+function ui(quiet){const n=D[ids[act]].n,v=counts[ck(act)]||0,b=$("cn"),done=v>=n;
+ $("cnt").style.setProperty("--p",v/n);$("cnt").classList.toggle("done",done);
+ b.innerHTML=n===1?(done?u("done"):u("read")):`${v}<em> / ${n}</em>`;if(n===1)b.style.fontSize="22px";else b.style.fontSize="";
+ $("cl").textContent=done&&n>1?u("done"):(n===1?"":u("c"));cardUi(act);
+ if(!quiet){b.classList.remove("tick");b.offsetWidth;b.classList.add("tick")}}
+function count(px,py){const n=D[ids[act]].n,k=ck(act),v=counts[k]||0;if(v>=n)return;const nv=v+1;counts[k]=nv;sync();save();
+ navigator.vibrate&&navigator.vibrate(nv>=n?[30,40,60]:10);
+ const r=document.createElement("span");r.className="rip";const bb=$("cnt").getBoundingClientRect();r.style.left=px-bb.left+"px";r.style.top=py-bb.top+"px";$("cnt").appendChild(r);setTimeout(()=>r.remove(),850);
+ const big=nv>=n;burst(px,py,big?70:6+Math.round(nv/n*10),big);if(!big&&n>=33&&nv%33===0)burst(px,py,34,true);
+ ui();if(big){const at=act;setTimeout(()=>{if(act===at&&at<ids.length-1){pick(at+1);$("strip").children[at+1].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})}},1300)}}
+$("cnt").addEventListener("pointerdown",e=>{e.preventDefault();count(e.clientX,e.clientY)});
+$("cnt").addEventListener("click",e=>{if(e.detail===0){const b=e.currentTarget.getBoundingClientRect();count(b.left+b.width/2,b.top+b.height/2)}});
+$("undo").onclick=()=>{const k=ck(act);if(counts[k]>0){counts[k]--;sync();save();ui()}};
+seg("tabs",v=>{tab=+v;mark("tabs",tab);save();reader()});
+seg("lsw",v=>{lang=v;save();hero();labels();reader();ui(true);marks()});
+seg("ssw",v=>{tsz=+v;save();marks();fitAll()});
+seg("fsw",v=>setFocus(v==="1"));
+function setFocus(f){focus=f;document.body.classList.toggle("focus",f);save();marks();fitAll()}
+function applyMode(m){if(m===mode)return;mode=m;ids=L[m];document.body.dataset.mode=m;hero();build();initP()}
+function sheet(o,id="sheet"){document.body.classList.toggle("so",o);document.body.classList.toggle("ss",o&&id==="ssheet");document.querySelectorAll(".sheet").forEach(e=>e.classList.toggle("open",o&&e.id===id));if(o){marks();if(id==="ssheet"){$("ssheet").style.height=innerHeight+"px";scrollTo(0,0);drawStreak()}}else fitAll()}
+$("gear").onclick=()=>sheet(!document.body.classList.contains("so"));$("scrim").onclick=()=>sheet(false);$("stk").onclick=()=>sheet(true,"ssheet");$("sx").onclick=$("sb").onclick=()=>sheet(false);
+function go(n){n=Math.max(0,Math.min(ids.length-1,n));pick(n);const c=$("strip").children[n];c&&c.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})}
+addEventListener("keydown",e=>{if(e.key==="Escape")sheet(false);if(e.key==="ArrowRight")go(act+1);if(e.key==="ArrowLeft")go(act-1)});
+let sx=null,tx=0;const rd=document.querySelector(".reader");
+rd.addEventListener("pointerdown",e=>{sx=e.clientX});rd.addEventListener("pointerup",e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>60)go(act+(d<0?1:-1))});
+$("tz").addEventListener("pointerdown",e=>{tx=e.clientX});
+$("tz").addEventListener("pointerup",e=>{const d=e.clientX-tx;if(Math.abs(d)>60)go(act+(d<0?1:-1));else count(e.clientX,e.clientY)});
+seg("msw",v=>{modeSel=v;save();applyMode(v==="auto"?autoMode():v);marks()});
+$("strip").addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+const CY=[["kh","х"],["sh","ш"],["gh","г"],["dh","з"],["th","с"],["ay","ай"],["aw","ау"],["’","ъ"],["a","а"],["b","б"],["t","т"],["j","дж"],["h","х"],["d","д"],["r","р"],["z","з"],["s","с"],["q","к"],["f","ф"],["k","к"],["l","л"],["m","м"],["n","н"],["w","в"],["y","й"],["i","и"],["u","у"]];
+function cyr(t){let o="",l=t.toLowerCase();for(let i=0;i<l.length;){const m=CY.find(c=>l.startsWith(c[0],i));if(m){o+=m[1];i+=m[0].length}else{o+=l[i];i++}}return o.replace(/(^|[.!?]\s)(\S)/g,(_,a,b)=>a+b.toUpperCase())}
+function dk(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function level(k){const h=hist[k];return h?Math.max((h.m||0)/L.m.length,(h.e||0)/L.e.length):0}
+function streakN(){const d=new Date();let n=0;if(level(dk(d))<1)d.setDate(d.getDate()-1);while(level(dk(d))>=1){n++;d.setDate(d.getDate()-1)}return n}
+function sync(){const h=hist[today()]||(hist[today()]={m:0,e:0});["m","e"].forEach(M=>{h[M]=L[M].filter((id,i)=>(counts[M+i]||0)>=D[id].n).length});$("sn").textContent=streakN()}
+function bestN(){const ks=Object.keys(hist).filter(k=>level(k)>=1).map(k=>{const [y,m,d]=k.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)}).sort((a,b)=>a-b);let b=0,c=0,q=-9;for(const x of ks){c=x===q+1?c+1:1;q=x;if(c>b)b=c}return b}
+function drawStreak(){const tot=Object.keys(hist).filter(k=>level(k)>=1).length;
+$("sk0").textContent=u("stt");$("sdsc").textContent=u("sdsc");$("sb").textContent=u("cls");
+$("st3").innerHTML=[[streakN(),u("str")],[bestN(),u("best")],[tot,u("tot")]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+$("hl").innerHTML=[...(lang==="ru"?"ПВСЧПСВ":"MTWTFSS")].map(c=>`<span>${c}</span>`).join("");
+const loc=lang==="ru"?"ru":"en",t0=new Date();t0.setHours(0,0,0,0);
+const first=Object.keys(hist).map(k=>{const q=k.split("-").map(Number);return new Date(q[0],q[1]-1,q[2])}).sort((a,b)=>a-b)[0]||t0;
+const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+let st=mon(first);const tm=mon(t0);if(Math.round((tm-st)/6048e5)>12){st=new Date(tm);st.setDate(tm.getDate()-84)}
+let h="";for(let i=0;i<91;i++){const d=new Date(st);d.setDate(st.getDate()+i);d.setHours(0,0,0,0);const k=dk(d),l=level(k);
+h+=d>t0?'<i class="f"></i>':d<first?'<i class="e"></i>':`<i class="${d.getTime()===t0.getTime()?"t ":""}${l>=1?"full":""}" style="${l?`background:color-mix(in srgb,var(--hm) ${Math.round(30+70*l)}%,transparent)`:''}"></i>`}
+$("hg").innerHTML=h;const en=new Date(st);en.setDate(st.getDate()+90);const f=x=>x.toLocaleDateString(loc,{day:"numeric",month:"short",year:"numeric"});$("hr2").textContent=f(st)+" — "+f(en);
+let rw="",n=0;for(const d=new Date(t0);d>=first&&n<30;d.setDate(d.getDate()-1),n++){const t=hist[dk(d)]||{m:0,e:0};rw+=`<div style="--d:${n}"><span>${d.toLocaleDateString(loc,{weekday:"short",day:"numeric"})}</span><p>${u("m")} ${t.m}/${L.m.length}<br>${u("e")} ${t.e}/${L.e.length}</p></div>`}
+$("rows").innerHTML=rw}
+addEventListener("resize",()=>{if(document.body.classList.contains("ss"))$("ssheet").style.height=innerHeight+"px"});
+let curDay=today();
+function tick(){if(modeSel==="auto")applyMode(autoMode());if(today()!==curDay){curDay=today();counts={};sync();save();ids.forEach((_,i)=>cardUi(i));ui(true)}}
+setInterval(tick,30000);document.addEventListener("visibilitychange",tick);
+
+/* particles */
+const cv=$("fx"),x=cv.getContext("2d");let W,H,P=[],B=[],mx=-999,my=-999,gx=0,gy=0,gtx=0,gty=0;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function initP(){const n=calm?24:Math.round(Math.min(110,W*H/12000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:.5+Math.random()*1.8,vx:(Math.random()-.5)*.2,vy:.1+Math.random()*.35,ph:Math.random()*6.3,sp:.6+Math.random()*1.4})}
+function burst(px,py,n,star){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=(star?2:1)+Math.random()*(star?5.5:3.2);B.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,l:1,r:1+Math.random()*2.2})}}
+addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;gtx=mx;gty=my});
+addEventListener("resize",()=>{size();initP();marks();fitAll()});
+function loop(t){x.clearRect(0,0,W,H);const m=mode==="m",col=m?"255,214,186":"176,208,255",bc=m?"255,196,163":"159,196,255";
+ for(const p of P){const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy);if(d<140&&d>0){p.x+=dx/d*(140-d)*.035;p.y+=dy/d*(140-d)*.035}
+  p.x+=p.vx+Math.sin(t/2600+p.ph)*.15;p.y+=m?-p.vy:p.vy*.25;if(p.y<-5)p.y=H+5;if(p.y>H+5)p.y=-5;if(p.x<-5)p.x=W+5;if(p.x>W+5)p.x=-5;
+  const a=m?.25+.45*Math.abs(Math.sin(t/1800*p.sp+p.ph)):.1+.8*Math.pow(Math.abs(Math.sin(t/1100*p.sp+p.ph)),3);
+  x.beginPath();x.fillStyle=`rgba(${col},${a})`;x.arc(p.x,p.y,p.r,0,6.283);x.fill()}
+ for(let i=B.length-1;i>=0;i--){const b=B[i];b.x+=b.vx;b.y+=b.vy;b.vy+=.07;b.vx*=.985;b.l-=.015;if(b.l<=0){B.splice(i,1);continue}
+  x.beginPath();x.fillStyle=`rgba(${bc},${b.l})`;x.arc(b.x,b.y,b.r*b.l+.3,0,6.283);x.fill()}
+ gx+=(gtx-gx)*.08;gy+=(gty-gy)*.08;$("glow").style.transform=`translate(${gx}px,${gy}px)`;requestAnimationFrame(loop)}
+size();gtx=gx=innerWidth*.6;gty=gy=innerHeight*.3;
+load();sync();mode=modeSel==="auto"?autoMode():modeSel;ids=L[mode];document.body.dataset.mode=mode;document.body.classList.toggle("focus",focus);
+hero();build();initP();marks();requestAnimationFrame(loop);
+document.fonts&&document.fonts.ready.then(()=>{marks();fitAll()});
+</script>
+</body>
+</html>
